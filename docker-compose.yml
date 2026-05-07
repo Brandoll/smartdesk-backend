@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # ── PostgreSQL Database ──
+  db:
+    image: postgres:16-alpine
+    container_name: smartdesk-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-smartdesk_dev}
+      POSTGRES_USER: ${DB_USERNAME:-smartdesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-smartdesk123}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - smartdesk-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-smartdesk} -d ${DB_NAME:-smartdesk_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── SmartDesk Backend Application ──
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smartdesk-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-smartdesk_dev}
+      DB_USERNAME: ${DB_USERNAME:-smartdesk}
+      DB_PASSWORD: ${DB_PASSWORD:-smartdesk123}
+      JWT_SECRET: ${JWT_SECRET:-c21hcnRkZXNrLXNlY3JldC1rZXktZm9yLWRldmVsb3BtZW50LW9ubHktY2hhbmdlLWluLXByb2R1Y3Rpb24=}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200,http://localhost:3000}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-smartdesk_dev}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-smartdesk}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-smartdesk123}
+    ports:
+      - "8080:8080"
+
+volumes:
+  smartdesk-data:
+    driver: local

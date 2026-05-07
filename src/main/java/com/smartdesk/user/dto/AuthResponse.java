@@ -1,0 +1,29 @@
+package com.smartdesk.user.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.UUID;
+
+/**
+ * Response DTO returned after successful authentication (register/login).
+ * Contains the JWT token and basic user information.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class AuthResponse {
+
+    private String token;
+
+    @Builder.Default
+    private String tokenType = "Bearer";
+
+    private UUID userId;
+    private String email;
+    private String name;
+
+}
